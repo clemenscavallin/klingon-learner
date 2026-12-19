@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klingon learner</title>
+<meta name="claude:search" content="An interactive app for learning basic Klingon words, phrases, numbers and sounds. The learner hears each word spoken aloud, takes listening and spelling quizzes with sound effects, and can record their own voice to compare. Dark crimson, angular, flashcard and quiz style language trainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&family=Saira:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4ece6,#140607);--ink:light-dark(#1d0a0b,#f3e6e0);--field:light-dark(#7d1018,#5c0a10);--card:light-dark(#fff,#24100f);--line:light-dark(#d9c4bb,#4a2422);--acc:light-dark(#c8102e,#ff4a3d);--soft:light-dark(#6b4f4a,#c9aaa3);--ok:light-dark(#1d7a3a,#5fd07f);--bad:light-dark(#b3121f,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Teko,Saira,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:6px;border:2px solid transparent;padding:8px 16px;font-weight:600}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--field);color:#fbeee8;padding:20px 16px 0;position:relative;overflow:hidden}
+header .in{max-width:1100px;margin:0 auto;position:relative}
+header svg.blade{position:absolute;right:-40px;top:-30px;width:300px;opacity:.22;pointer-events:none}
+h1{font-size:clamp(40px,8vw,60px);letter-spacing:.5px}
+header p{margin:2px 0 14px;max-width:60ch;color:#f1d3cc}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav button{background:transparent;color:#f1d3cc;border-radius:8px 8px 0 0;font-family:Teko,sans-serif;font-size:24px;padding:6px 16px 2px;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+@media(max-width:480px){nav button{font-size:20px;padding:6px 9px 2px}}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.chip{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:6px 14px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.pri{background:var(--acc);color:#fff}
+.sec{background:var(--card);color:var(--ink);border-color:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.kl{font-family:Teko,sans-serif;font-size:34px;line-height:1;color:var(--acc);overflow-wrap:anywhere}
+.pr{color:var(--soft);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;align-items:center}
+.play{display:inline-flex;align-items:center;gap:6px}
+.play svg{width:18px;height:18px}
+.known{font-size:13px;color:var(--ok)}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:720px}
+.big{font-family:Teko,sans-serif;font-size:clamp(48px,12vw,84px);color:var(--acc);line-height:1;text-align:center;margin:10px 0;overflow-wrap:anywhere}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:16px}
+.opts button{background:var(--bg);color:var(--ink);border-color:var(--line);text-align:left;min-height:56px}
+.opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--bg))}
+.opts button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--bg))}
+.msg{min-height:28px;font-weight:600;margin-top:12px}
+.msg.ok{color:var(--ok)}.msg.no{color:var(--bad)}
+.score{font-family:Teko,sans-serif;font-size:28px}
+.speaker{width:120px;height:120px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;margin:10px auto;border:0}
+.speaker svg{width:56px;height:56px}
+input[type=text]{width:100%;padding:12px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:22px}
+.tip{background:color-mix(in srgb,var(--acc) 10%,var(--card));border-left:4px solid var(--acc);padding:10px 14px;border-radius:6px;margin:14px 0;font-size:15px}
+.letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:10px}
+.letter{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:2px;font-weight:400}
+.letter b{font-family:Teko,sans-serif;font-size:40px;line-height:1;color:var(--acc);font-weight:700}
+.letter small{color:var(--soft)}
+.rec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+audio{width:100%}
+.hidden{display:none}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.note{font-size:13px;color:var(--soft);margin-top:24px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="in">
+  <svg class="blade" viewBox="0 0 200 200" aria-hidden="true"><path fill="#fff" d="M100 6 120 70 190 60 132 104 170 180 100 136 30 180 68 104 10 60 80 70Z"/></svg>
+  <h1>tlhIngan Hol ghojmoH</h1>
+  <p>Learn Klingon by ear. Hear every word, train your listening, spell it right, and record yourself to compare. Qapla'!</p>
+  <nav role="tablist" id="nav"></nav>
+ </div>
+</header>
+<main id="main"></main>
+
+<script>
+{
+const ICON_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+
+// [Klingon, English, pronunciation guide, category]
+const WORDS=[
+ ["nuqneH","Hello (literally: What do you want?)","nook-NEKH","Phrases"],
+ ["Qapla'!","Success! (also goodbye)","KHAH-plah","Phrases"],
+ ["HIja'","Yes","KHIH-jah","Phrases"],
+ ["ghobe'","No","ghoh-BEH","Phrases"],
+ ["majQa'","Well done!","MAJ-khah","Phrases"],
+ ["qatlho'","Thank you (I appreciate you)","kaht-TLOH","Phrases"],
+ ["jIyajbe'","I don't understand","jih-YAJ-beh","Phrases"],
+ ["lu'","Okay, will do","loo","Phrases"],
+ ["Qo'","No, I won't!","KHOH","Phrases"],
+ ["tlhIngan maH!","We are Klingons!","TLIH-ngahn MAHKH","Phrases"],
+ ["tlhIngan Hol Dajatlh'a'?","Do you speak Klingon?","TLIH-ngahn khol dah-JATL-ah","Phrases"],
+ ["nuqDaq 'oH puchpa''e'?","Where is the bathroom?","NOOK-dahk okh POOCH-pah-eh","Phrases"],
+ ["bIjatlh 'e' yImev","Stop talking!","bih-JATL eh yih-MEV","Phrases"],
+ ["yIDoghQo'","Don't be silly!","yih-DOGH-khoh","Phrases"],
+ ["Heghlu'meH QaQ jajvam","Today is a good day to die","KHEGH-loo-mekh KHAHKH JAHJ-vahm","Phrases"],
+ ["pagh","zero","pahgh","Numbers"],
+ ["wa'","one","wah","Numbers"],
+ ["cha'","two","chah","Numbers"],
+ ["wej","three","wedge","Numbers"],
+ ["loS","four","lohsh","Numbers"],
+ ["vagh","five","vahgh","Numbers"],
+ ["jav","six","jahv","Numbers"],
+ ["Soch","seven","shohch","Numbers"],
+ ["chorgh","eight","chorgh","Numbers"],
+ ["Hut","nine","khoot","Numbers"],
+ ["wa'maH","ten","WAH-mahkh","Numbers"],
+ ["batlh","honor","bahtl","Words"],
+ ["HoS","strength","khohsh","Words"],
+ ["SuvwI'","warrior","SHOOV-wih","Words"],
+ ["jup","friend","joop","Words"],
+ ["jagh","enemy","jahgh","Words"],
+ ["Duj","ship","dooj","Words"],
+ ["may'","battle","my","Words"],
+ ["Soj","food","shohj","Words"],
+ ["bIQ","water","bihkh","Words"],
+ ["'Iw","blood","ihw","Words"],
+ ["Hol","language","khol","Words"],
+ ["qagh","gagh (live serpent worms, a dish)","kahgh","Words"],
+ ["Qo'noS","Kronos, the Klingon homeworld","KHOH-nohsh","Words"],
+ ["ghoj","learn","ghohj","Words"],
+ ["ghojmoH","teach","GHOHJ-mokh","Words"],
+ ["tlhIngan","Klingon","TLIH-ngahn","Words"]
+].map(([kl,en,pr,cat],i)=>({id:i,kl,en,pr,cat}));
+
+// [letter, sound hint, example word, how to say it for the voice]
+const LETTERS=[
+ ["a","a in father","Qapla'","ah"],["b","b in bat","batlh","buh"],["ch","ch in church","cha'","chuh"],
+ ["D","d with tongue tip curled back","Duj","duh"],["e","e in bed","wej","eh"],
+ ["gh","gargled g, like a soft French r","jagh","ghuh"],["H","hard h, like Scottish loch","Hol","khuh"],
+ ["I","i in bit","bIQ","ih"],["j","j in jam","jup","juh"],["l","l in lamb","loS","luh"],
+ ["m","m in man","may'","muh"],["n","n in no","nuqneH","nuh"],["ng","ng in sing, also at the start","tlhIngan","nguh"],
+ ["o","o in go","Hol","oh"],["p","p in pin, with a puff of air","pagh","puh"],
+ ["q","k made far back in the throat","qagh","kuh"],["Q","q followed by a rasping H","Qo'","kkhuh"],
+ ["r","rolled r","chorgh","rrr"],["S","sh, tongue curled back","Soj","shuh"],
+ ["t","t in top, with a puff of air","Hut","tuh"],["tlh","t into a breathy l","batlh","tluh"],
+ ["u","oo in boot","Hut","oo"],["v","v in van","vagh","vuh"],["w","w in win","wa'","wuh"],
+ ["y","y in yes","yIDoghQo'","yuh"],["'","a catch in the throat, as in uh-oh","Qapla'","uh oh"]
+];
+
+const TABS=[["learn","Learn"],["listen","Listen"],["spell","Spell"],["sounds","Sounds"],["voice","My voice"]];
+let S={tab:"learn",cat:"All",slow:false,sfx:true};
+let known={};
+try{known=JSON.parse(localStorage.getItem("kl-known")||"{}");const p=JSON.parse(localStorage.getItem("kl-prefs")||"{}");Object.assign(S,p,{tab:S.tab})}catch(e){}
+const save=()=>{try{localStorage.setItem("kl-known",JSON.stringify(known));localStorage.setItem("kl-prefs",JSON.stringify({slow:S.slow,sfx:S.sfx}))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const main=$("main");
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- audio: speech ---------- */
+let clip=null;
+function playClip(w,then){
+ if(clip){clip.pause();clip.onended=null}
+ clip=new Audio("audio/"+w.id+".mp3");
+ clip.preservesPitch=true;clip.playbackRate=S.slow?0.7:1;
+ if(then)clip.onended=then;
+ clip.play().catch(()=>{flash("Couldn't play the sound. Tap again.");if(then)setTimeout(then,800)});
+}
+const sayWord=w=>playClip(w);
+
+/* ---------- audio: sound effects (Web Audio) ---------- */
+let ac=null;
+const ctx=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}if(ac&&ac.state==="suspended")ac.resume();return ac};
+function tone(f,t0,d,type,g){const c=ctx();if(!c)return;const o=c.createOscillator(),v=c.createGain();o.type=type;o.frequency.setValueAtTime(f,c.currentTime+t0);v.gain.setValueAtTime(0.0001,c.currentTime+t0);v.gain.exponentialRampToValueAtTime(g,c.currentTime+t0+0.01);v.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+t0+d);o.connect(v).connect(c.destination);o.start(c.currentTime+t0);o.stop(c.currentTime+t0+d+0.05)}
+function sfx(kind){
+ if(!S.sfx)return;
+ if(kind==="ok"){tone(220,0,0.9,"triangle",0.25);tone(330,0,0.9,"sine",0.15);tone(440,0.12,0.8,"triangle",0.15)}
+ else if(kind==="no"){tone(90,0,0.35,"sawtooth",0.18);tone(70,0.1,0.4,"sawtooth",0.15)}
+ else if(kind==="win"){[262,330,392,523].forEach((f,i)=>tone(f,i*0.12,0.5,"triangle",0.2))}
+ else{tone(660,0,0.08,"square",0.05)}
+}
+
+/* ---------- shell ---------- */
+function nav(){
+ $("nav").innerHTML=TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`).join("");
+}
+$("nav").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;S.tab=b.dataset.tab;if(location.hash!=="#"+S.tab)history.replaceState(null,"","#"+S.tab);render()});
+function settings(){
+ return `<div class="bar" aria-label="Voice settings">
+  <button class="chip" data-set="slow" aria-pressed="${S.slow}">Slow voice</button>
+  <button class="chip" data-set="sfx" aria-pressed="${S.sfx}">Sound effects</button>
+ </div>`;
+}
+main.addEventListener("click",e=>{
+ const s=e.target.closest("[data-set]");if(s){S[s.dataset.set]=!S[s.dataset.set];save();s.setAttribute("aria-pressed",S[s.dataset.set]);if(s.dataset.set==="slow")sayWord(WORDS[0]);else sfx("tick");return}
+});
+let flashT;function flash(t){const m=document.querySelector(".msg");if(m){m.textContent=t;clearTimeout(flashT)}}
+function render(){nav();({learn,listen,spell,sounds,voice:myVoice})[S.tab]();}
+
+/* ---------- Learn ---------- */
+function learn(){
+ const cats=["All","Phrases","Numbers","Words"];
+ const list=WORDS.filter(w=>S.cat==="All"||w.cat===S.cat);
+ const n=WORDS.filter(w=>known[w.id]).length;
+ main.innerHTML=settings()+`
+ <div class="bar">${cats.map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${S.cat===c}">${c}</button>`).join("")}
+  <span style="margin-left:auto" class="score">${n} / ${WORDS.length} learned</span></div>
+ <div class="meter" style="margin-bottom:16px"><i style="width:${n/WORDS.length*100}%"></i></div>
+ <div class="tip">Klingon is case sensitive: <b>q</b> and <b>Q</b> are different sounds, and so are <b>h</b>-sounds like <b>H</b>. Tap Hear to listen to a Klingon warrior say each word. The recordings follow the sound-alike spelling, so use the Sounds tab for the exact mouth positions.</div>
+ <div class="grid">${list.map(w=>`<div class="card">
+  <div class="kl">${esc(w.kl)}</div><div>${esc(w.en)}</div><div class="pr">say: ${esc(w.pr)}</div>
+  <div class="row"><button class="pri play" data-say="${w.id}">${ICON_PLAY} Hear</button>
+  <button class="sec" data-know="${w.id}" aria-pressed="${!!known[w.id]}">${known[w.id]?"Learned ✓":"Mark learned"}</button></div>
+ </div>`).join("")}</div>`;
+}
+main.addEventListener("click",e=>{
+ if(S.tab!=="learn")return;
+ const c=e.target.closest("[data-cat]");if(c){S.cat=c.dataset.cat;learn();return}
+ const p=e.target.closest("[data-say]");if(p){sayWord(WORDS[p.dataset.say]);return}
+ const k=e.target.closest("[data-know]");if(k){const id=k.dataset.know;known[id]?delete known[id]:known[id]=1;save();sfx(known[id]?"ok":"tick");const y=scrollY;learn();scrollTo(0,y)}
+});
+
+/* ---------- Listen quiz ---------- */
+let Q=null;
+function newRound(kind){const deck=shuffle(WORDS).slice(0,10);Q={kind,deck,i:0,score:0,done:false,answered:false,typed:""};}
+function quizHead(){return `<div class="bar"><span class="score">Question ${Math.min(Q.i+1,10)} of 10</span><span style="margin-left:auto" class="score">Score ${Q.score}</span></div><div class="meter"><i style="width:${Q.i*10}%"></i></div>`}
+function finish(again){
+ const r=Q.score>=8?"majQa'! Well done, warrior.":Q.score>=5?"Not bad. Train again to grow your HoS (strength).":"jIyajbe'? Keep practising, the Learn tab will help.";
+ if(Q.score>=8){sfx("win");setTimeout(()=>sayWord(WORDS.find(x=>x.kl==="majQa'")),900)}
+ return `<div class="stage"><h2 style="font-size:44px">${Q.score} / 10</h2><p>${r}</p><button class="pri" id="${again}">Play again</button></div>`;
+}
+function listen(){
+ if(!Q||Q.kind!=="listen")newRound("listen");
+ if(Q.i>=10){main.innerHTML=settings()+finish("again");return}
+ const w=Q.deck[Q.i];
+ if(!Q.opts)Q.opts=shuffle([w,...shuffle(WORDS.filter(x=>x.id!==w.id&&x.cat===w.cat)).slice(0,3)]);
+ main.innerHTML=settings()+`<div class="stage">${quizHead()}
+  <p style="text-align:center;margin-top:16px">Listen, then pick what it means.</p>
+  <button class="speaker" id="hear" aria-label="Play the word">${ICON_PLAY}</button>
+  <div id="reveal" class="big ${Q.answered?"":"hidden"}">${esc(w.kl)}</div>
+  <div class="opts">${Q.opts.map(o=>`<button data-opt="${o.id}">${esc(o.en)}</button>`).join("")}</div>
+  <div class="msg" aria-live="polite"></div>
+  <div class="row" style="margin-top:12px"><button class="pri ${Q.answered?"":"hidden"}" id="next">Next</button></div></div>`;
+ if(!Q.answered)setTimeout(()=>sayWord(w),300);
+}
+main.addEventListener("click",e=>{
+ if(S.tab!=="listen")return;
+ if(e.target.closest("#again")){newRound("listen");listen();return}
+ if(e.target.closest("#hear")){sayWord(Q.deck[Q.i]);return}
+ if(e.target.closest("#next")){Q.i++;Q.opts=null;Q.answered=false;listen();return}
+ const b=e.target.closest("[data-opt]");if(!b||Q.answered)return;
+ const w=Q.deck[Q.i];Q.answered=true;
+ const ok=+b.dataset.opt===w.id;
+ document.querySelectorAll("[data-opt]").forEach(x=>{if(+x.dataset.opt===w.id)x.classList.add("right");else if(x===b)x.classList.add("wrong")});
+ const m=document.querySelector(".msg");
+ if(ok){Q.score++;known[w.id]=1;save();sfx("ok");m.className="msg ok";m.textContent="Qapla'! Correct."}
+ else{sfx("no");m.className="msg no";m.textContent="Not quite. It means: "+w.en}
+ $("reveal").classList.remove("hidden");$("next").classList.remove("hidden");$("next").focus();
+});
+
+/* ---------- Spell quiz ---------- */
+function norm(s){return s.trim().replace(/[’‘`´]/g,"'").replace(/\s+/g," ").replace(/[!?.,]+$/,"")}
+function spell(){
+ if(!Q||Q.kind!=="spell")newRound("spell");
+ if(Q.i>=10){main.innerHTML=settings()+finish("again2");return}
+ const w=Q.deck[Q.i];
+ main.innerHTML=settings()+`<div class="stage">${quizHead()}
+  <p style="margin-top:16px">Hear the word and type it in Klingon. Watch your capitals: <b>Q</b> and <b>q</b> are different letters.</p>
+  <div class="row"><button class="pri play" id="hear2">${ICON_PLAY} Hear it</button><button class="sec" id="hint">Show meaning</button></div>
+  <p id="meaning" class="hidden" style="font-size:20px"></p>
+  <form id="sf" style="margin-top:14px"><label for="ans">Your spelling</label>
+   <input type="text" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(Q.typed)}">
+   <div class="row" style="margin-top:10px"><button class="pri" type="submit" id="check">Check</button><button class="sec" type="button" id="apos">Add '</button></div>
+  </form>
+  <div class="msg" aria-live="polite"></div>
+  <div class="row"><button class="pri hidden" id="next2">Next</button></div></div>`;
+ setTimeout(()=>sayWord(w),300);
+}
+main.addEventListener("input",e=>{if(e.target.id==="ans"&&Q)Q.typed=e.target.value});
+main.addEventListener("submit",e=>{
+ if(e.target.id!=="sf")return;e.preventDefault();
+ if(Q.answered)return;
+ const w=Q.deck[Q.i],a=norm($("ans").value),t=norm(w.kl),m=document.querySelector(".msg");
+ if(!a)return;
+ Q.answered=true;
+ if(a===t){Q.score++;known[w.id]=1;save();sfx("ok");m.className="msg ok";m.textContent="majQa'! "+w.kl+" means "+w.en}
+ else if(a.toLowerCase()===t.toLowerCase()){sfx("no");m.className="msg no";m.textContent="So close: check the capitals. It's "+w.kl+" ("+w.en+")"}
+ else{sfx("no");m.className="msg no";m.textContent="It's spelled "+w.kl+" ("+w.en+")"}
+ $("next2").classList.remove("hidden");$("next2").focus();
+});
+main.addEventListener("click",e=>{
+ if(S.tab!=="spell")return;
+ if(e.target.closest("#again2")){newRound("spell");spell();return}
+ const w=Q&&Q.deck[Q.i];
+ if(e.target.closest("#hear2")){sayWord(w);return}
+ if(e.target.closest("#hint")){const p=$("meaning");p.textContent=w.en;p.classList.remove("hidden");return}
+ if(e.target.closest("#apos")){const i=$("ans");i.value+="'";Q.typed=i.value;i.focus();return}
+ if(e.target.closest("#next2")){Q.i++;Q.answered=false;Q.typed="";spell();setTimeout(()=>$("ans")?.focus(),50)}
+});
+
+/* ---------- Sounds ---------- */
+function sounds(){
+ main.innerHTML=settings()+`<h2 style="font-size:40px">The sounds of tlhIngan Hol</h2>
+ <div class="tip">Read how each sound is made, then tap the letter to hear it inside a real word. Capital letters are separate sounds, not just big letters.</div>
+ <div class="letters">${LETTERS.map(([l,h,ex],i)=>`<button class="letter" data-l="${i}"><b>${esc(l)}</b><span>${esc(h)}</span><small>as in ${esc(ex)}</small></button>`).join("")}</div>`;
+}
+main.addEventListener("click",e=>{
+ if(S.tab!=="sounds")return;
+ const b=e.target.closest("[data-l]");if(!b)return;
+ const [,,ex,v]=LETTERS[b.dataset.l];const w=WORDS.find(x=>x.kl.replace(/[!?]/g,"")===ex);
+ if(w)sayWord(w);
+});
+
+/* ---------- My voice ---------- */
+let recURL=null,recWord=0;
+function myVoice(){
+ const w=WORDS[recWord];
+ main.innerHTML=settings()+`<h2 style="font-size:40px">Say it yourself</h2>
+ <p>Pick a word, hear it, then record yourself and play both back to compare. On an Android phone the button opens the voice recorder; on a computer you can pick a recording you saved.</p>
+ <div class="rec">
+  <div class="stage">
+   <div class="row"><button class="sec" id="prev">Previous</button><button class="sec" id="nextw">Next word</button><button class="sec" id="rand">Random</button></div>
+   <div class="big">${esc(w.kl)}</div>
+   <p style="text-align:center">${esc(w.en)}<br><span class="pr">say: ${esc(w.pr)}</span></p>
+   <div class="row" style="justify-content:center"><button class="pri play" id="hear3">${ICON_PLAY} Hear the model</button></div>
+  </div>
+  <div class="stage">
+   <h3 style="font-size:30px">Your recording</h3>
+   <label class="pri" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:6px;cursor:pointer;margin:10px 0;font-weight:600;min-height:44px" for="file">● Record or choose audio</label>
+   <input id="file" type="file" accept="audio/*" capture class="hidden">
+   <audio id="mine" controls ${recURL?`src="${recURL}"`:""} class="${recURL?"":"hidden"}"></audio>
+   <div class="row" style="margin-top:10px"><button class="sec ${recURL?"":"hidden"}" id="both">Model, then me</button></div>
+   <p class="pr" id="recmsg">${recURL?"":"No recording yet."}</p>
+  </div>
+ </div>`;
+}
+main.addEventListener("change",e=>{
+ if(e.target.id!=="file")return;const f=e.target.files[0];if(!f)return;
+ if(recURL)URL.revokeObjectURL(recURL);recURL=URL.createObjectURL(f);myVoice();
+});
+main.addEventListener("click",e=>{
+ if(S.tab!=="voice")return;
+ const w=WORDS[recWord];
+ if(e.target.closest("#hear3")){sayWord(w);return}
+ const move=d=>{recWord=(recWord+d+WORDS.length)%WORDS.length;myVoice();sayWord(WORDS[recWord])};
+ if(e.target.closest("#prev"))return move(-1);
+ if(e.target.closest("#nextw"))return move(1);
+ if(e.target.closest("#rand")){recWord=Math.floor(Math.random()*WORDS.length);myVoice();sayWord(WORDS[recWord]);return}
+ if(e.target.closest("#both")){
+  const a=$("mine");
+  playClip(w,()=>setTimeout(()=>{a.currentTime=0;a.play().catch(()=>{})},400));
+ }
+});
+
+/* ---------- boot ---------- */
+const start=d=>{
+ if(d&&d.tab)Object.assign(S,{tab:d.tab,cat:d.cat||"All"});
+ if(d&&d.recWord!=null)recWord=d.recWord;
+ const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))S.tab=h;
+ render();
+};
+window.claude?.hot?.snapshot?.(()=>({tab:S.tab,cat:S.cat,recWord}));
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)){S.tab=h;render()}});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
